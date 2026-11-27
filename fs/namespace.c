@@ -2364,7 +2364,11 @@ struct vfsmount *clone_private_mount(const struct path *path)
 #if defined(CONFIG_KDP_NS) || defined(CONFIG_RUSTUH_KDP_NS)
 	return new_mnt->mnt;
 #else
+#if defined(CONFIG_KDP_NS) || defined(CONFIG_RUSTUH_KDP_NS)
+	return new_mnt->mnt;
+#else
 	return &new_mnt->mnt;
+#endif
 
 invalid:
 	up_read(&namespace_sem);

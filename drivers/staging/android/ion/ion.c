@@ -1798,7 +1798,7 @@ static void *ion_dma_buf_kmap(struct dma_buf *dmabuf, unsigned long offset)
 	void *vaddr;
 
 	if (!buffer->heap->ops->map_kernel) {
-		pr_err("%s: map kernel is not implemented by this heap.\n",
+		IONMSG("%s: map kernel is not implemented by this heap.\n",
 		       __func__);
 		return ERR_PTR(-ENOTTY);
 	}
@@ -1822,7 +1822,6 @@ static void ion_dma_buf_kunmap(struct dma_buf *dmabuf, unsigned long offset,
 		ion_buffer_kmap_put(buffer);
 		mutex_unlock(&buffer->lock);
 	}
-
 }
 
 #ifdef MTK_ION_DMABUF_SUPPORT
@@ -1832,14 +1831,21 @@ static int ion_dma_buf_begin_cpu_access(struct dma_buf *dmabuf,
 	struct ion_buffer *buffer = dmabuf->priv;
 	struct ion_dma_buf_attachment *a;
 
-	mutex_lock(&buffer->lock);
-	list_for_each_entry(a, &buffer->attachments, list) {
-		dma_sync_sg_for_cpu(a->dev, a->table->sgl, a->table->nents,
-				    direction);
-	}
-	mutex_unlock(&buffer->lock);
+	if (ion_iommu_heap_type(buffer) ||
+	    buffer->heap->type == (int)ION_HEAP_TYPE_SYSTEM) {
+		IONDBG("%s iommu device, to cache sync\n", __func__);
 
-	return 0;
+		mutex_lock(&buffer->lock);
+		list_for_each_entry(a, &buffer->attachments, list) {
+			dma_sync_sg_for_cpu(a->dev,
+					    a->table->sgl,
+					    a->table->nents,
+					    direction);
+		}
+		mutex_unlock(&buffer->lock);
+	}
+
+	return 0;// PTR_ERR_OR_ZERO(vaddr);
 }
 
 static int ion_dma_buf_end_cpu_access(struct dma_buf *dmabuf,
@@ -1848,13 +1854,26 @@ static int ion_dma_buf_end_cpu_access(struct dma_buf *dmabuf,
 	struct ion_buffer *buffer = dmabuf->priv;
 	struct ion_dma_buf_attachment *a;
 
-	mutex_lock(&buffer->lock);
-	list_for_each_entry(a, &buffer->attachments, list) {
-		dma_sync_sg_for_device(a->dev, a->table->sgl, a->table->nents,
-				       direction);
-	}
-	mutex_unlock(&buffer->lock);
+	if (ion_iommu_heap_type(buffer) ||
+	    buffer->heap->type == (int)ION_HEAP_TYPE_SYSTEM) {
+		IONDBG("%s iommu device, to cache sync\n", __func__);
 
+		mutex_lock(&buffer->lock);
+		list_for_each_entry(a, &buffer->attachments, list) {
+			dma_sync_sg_for_device(a->dev,
+					       a->table->sgl,
+					       a->table->nents,
+					       direction);
+		}
+		mutex_unlock(&buffer->lock);
+	}
+
+	return 0;
+}
+#else
+static int ion_dma_buf_begin_cpu_access(struct dma_buf *dmabuf,
+					enum dma_data_direction direction)
+{
 	return 0;
 }
 

@@ -29,6 +29,9 @@
 #include <linux/bug.h>
 #include <linux/ratelimit.h>
 #include <linux/sysfs.h>
+#ifdef CONFIG_SEC_DEBUG
+#include <linux/sec_debug.h>
+#endif
 
 #define PANIC_TIMER_STEP 100
 #define PANIC_BLINK_SPD 18
@@ -205,6 +208,12 @@ void panic(const char *fmt, ...)
 		 */
 		panic_on_warn = 0;
 	}
+#ifndef CONFIG_MACH_MT6739
+#ifdef CONFIG_SEC_DEBUG_EXTRA_INFO
+	regs.regs[30] = _RET_IP_;
+	regs.pc = regs.regs[30] - sizeof(unsigned int);
+#endif
+#endif
 
 	/*
 	 * Disable local interrupts. This will prevent panic_smp_self_stop

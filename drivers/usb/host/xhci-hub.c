@@ -1629,6 +1629,16 @@ int xhci_bus_suspend(struct usb_hcd *hcd)
 	if (bus_state->bus_suspended)
 		usleep_range(5000, 10000);
 
+#if IS_ENABLED(CONFIG_USB_XHCI_MTK_SUSPEND)
+	if (hcd->self.root_hub->do_remote_wakeup == 1) {
+		struct xhci_hcd_mtk *mtk = hcd_to_mtk(hcd);
+
+		dev_info(&hcd->self.root_hub->dev, \"%s %d\n\",
+			__func__, hcd->self.root_hub->do_remote_wakeup);
+		mtk_xhci_wakelock_unlock(mtk);
+	}
+#endif
+
 	return 0;
 }
 
