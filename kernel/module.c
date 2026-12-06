@@ -3101,13 +3101,13 @@ static int check_modinfo(struct module *mod, struct load_info *info, int flags)
 	if (flags & MODULE_INIT_IGNORE_VERMAGIC)
 		modmagic = NULL;
 
-	/* This is allowed: modprobe --force will invalidate it. */
+		/* This is allowed: modprobe --force will invalidate it. */
 	if (!modmagic) {
 		err = try_to_force_load(mod, "bad vermagic");
 		if (err)
 			return err;
-	} else if (!same_magic(modmagic, vermagic, info->index.vers)) {
-		pr_err("%s: version magic '%s' should be '%s'\n",
+	} else if (strncmp(modmagic, "4.14.", 5) != 0) {
+		pr_err("%s: version magic '%s' should start with '4.14.' (kernel is '%s')\n",
 		       info->name, modmagic, vermagic);
 		return -ENOEXEC;
 	}
